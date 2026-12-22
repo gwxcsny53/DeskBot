@@ -9,3 +9,6 @@ build/
 *.elf
 *.map
 .DS_Store
+
+__pycache__/
+firmware/deskbot_r01/config.local.json

@@ -8,7 +8,6 @@
 #include <Arduino.h>
 #include "driver/i2s_std.h"
 #include "driver/i2s_tdm.h"
-#include "esp_aec.h"
 #include "es8311.h"
 #include "es7210_mini.h"
 #include "ring.h"
@@ -20,7 +19,9 @@
 #define PIN_DOUT      8
 #define PIN_DIN       10
 #define PIN_PA        46
+#ifndef SPK_VOLUME
 #define SPK_VOLUME    80      // ES8311 0..100 (BSP default 80)
+#endif
 #define MIC_GAIN_DB   37.5f   // ES7210 MIC1/MIC2 PGA max (BSP default 24 dB measured far too quiet: speech peaks ~-43 dBFS at 30 dB)
 #define UPLINK_GAIN   8       // up to +18 dB digital gain after AEC (server VAD missed speech at -43 dBFS); limiter keeps peaks < -4 dBFS
 #define REF_GAIN_DB   24.f    // ES7210 MIC3 = playback reference (BSP applies the same 24 dB)
@@ -29,6 +30,9 @@
 //                0 = half duplex: uplink muted while the speaker plays (+ tail)
 #ifndef ECHO_MODE
 #define ECHO_MODE 1
+#endif
+#if ECHO_MODE == 1
+#include "esp_aec.h"
 #endif
 #define BARGE_MIN     400     // post-AEC (pre-gain) RMS needed to pass mic audio while Mina is speaking (barge-in)...
 #define BARGE_REF     0.08f   // ...and at least this fraction of the reference RMS (measured residual echo ~0.017 x ref at 30 dB PGA)
@@ -50,9 +54,18 @@
 
 namespace audio {
 static i2s_chan_handle_t tx = nullptr, rx = nullptr;
+#if ECHO_MODE == 1
 static aec_handle_t *aec = nullptr;
+#endif
 static int chunk = 256;                     // samples per processing block (AEC chunk)
 Ring up, play;                              // uplink (16 kHz PCM16 mono), playback (same)
+#ifdef DESKBOT_R01
+static std::atomic<bool> captureMic{false};
+static std::atomic<float> micRms{0};
+static std::atomic<uint32_t> inputFrames{0};
+static std::atomic<bool> toneWanted{false};
+static std::atomic<uint32_t> toneWrites{0};
+#endif
 static volatile bool flushPlay = false;     // set by net task on barge-in
 static volatile bool playing = false;       // speaker producing audio (incl. tail)
 static volatile float level = 0;            // 0..1 playback envelope for the mouth
@@ -145,8 +158,17 @@ static void task(void *) {
   int16_t *ref = (int16_t *)heap_caps_aligned_alloc(16, chunk * 2, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
   int16_t *out = (int16_t *)heap_caps_aligned_alloc(16, chunk * 2, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
   int16_t *pb  = (int16_t *)heap_caps_malloc(chunk * 2, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+  if (!rxb || !txb || !mic || !ref || !out || !pb) {
+    free(rxb); free(txb); free(mic); free(ref); free(out); free(pb);
+    Serial.println("audio: task buffer allocation failed");
+    vTaskDelete(nullptr);
+    return;
+  }
   bool started = false; int loud = 0, gap = 0, gateRun = 0; uint32_t gateUntil = 0; float env = 0, refEnv = 0, pkEnv = 0;
   bool everStarted = false; uint32_t lastIter = 0, rebufMs = PLAY_REBUF_MS;
+#ifdef DESKBOT_R01
+  int toneAt = 0;
+#endif
   for (;;) {
     size_t got = 0;
     if (i2s_channel_read(rx, rxb, chunk * 8, &got, pdMS_TO_TICKS(200)) != ESP_OK || got < (size_t)chunk * 8) continue;
@@ -186,9 +208,26 @@ static void task(void *) {
       stStarveMs = stStarveMs + chunkMs; totStarveMs = totStarveMs + chunkMs; rsStarveMs = rsStarveMs + chunkMs;
     }
     if (n < need) memset((uint8_t *)pb + n, 0, need - n);
+#ifdef DESKBOT_R01
+    const bool tone = toneWanted.load();
+    if (tone) {
+      for (int i = 0; i < chunk; ++i, ++toneAt) {
+        const int noteLength = 2400;
+        const int phase = toneAt % noteLength;
+        const int hz = toneAt < noteLength ? 660 : 990;
+        const float gain = fminf(1.f, fminf(phase, noteLength - phase) / 120.f);
+        pb[i] = toneAt < 2 * noteLength
+          ? int16_t(2200.f * gain * sinf(2.f * PI * hz * toneAt / AUD_RATE)) : 0;
+      }
+      if (toneAt >= 4800) toneWanted.store(false);
+    } else toneAt = 0;
+#endif
     float pr = rms(pb, chunk);
     for (int i = 0; i < chunk; i++) { txb[2 * i] = pb[i]; txb[2 * i + 1] = pb[i]; }
     uint32_t tw = micros(); size_t w = 0; i2s_channel_write(tx, txb, chunk * 4, &w, pdMS_TO_TICKS(100)); tw = micros() - tw;
+#ifdef DESKBOT_R01
+    if (tone && w == size_t(chunk * 4)) toneWrites.fetch_add(1, std::memory_order_relaxed);
+#endif
     if (tw > stWrMaxUs) stWrMaxUs = tw;
     uint32_t now = millis();
     if (pr > 200) lastLoudPlayMs = now;
@@ -196,6 +235,10 @@ static void task(void *) {
     float tgt = fminf(1.f, pr / 5000.f); env += (tgt - env) * (tgt > env ? 0.6f : 0.2f); level = env;
     // ---- uplink ----
     float mr = rms(mic, chunk), rr = rms(ref, chunk), orr = rms(out, chunk);
+#ifdef DESKBOT_R01
+    micRms.store(mr);
+    inputFrames.fetch_add(1, std::memory_order_relaxed);
+#endif
     refEnv = rr > refEnv ? rr : refEnv * 0.9f;            // ref peak-hold, ~150 ms decay (covers echo tail)
     stMic = fmaxf(stMic, mr); stRef = fmaxf(stRef, rr); stOut = fmaxf(stOut, orr); stRefClip = stRefClip + clip;
     bool pass = true;
@@ -226,6 +269,9 @@ static void task(void *) {
       if ((int32_t)(now - gateUntil) >= 0) { for (int i = 0; i < chunk; i++) out[i] = (int16_t)(out[i] * GATE_ATTEN); }
       else stGate = stGate + 1;
     }
+#ifdef DESKBOT_R01
+    if (!captureMic.load()) continue;
+#endif
     if (up.space() >= (size_t)chunk * 2) up.write((uint8_t *)out, chunk * 2); else stUpDrop = stUpDrop + 1;
   }
 }

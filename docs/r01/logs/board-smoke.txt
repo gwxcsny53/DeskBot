@@ -1,0 +1,65 @@
+R01 status boot=0f911893 uptime=5794 fps=50 display=ok imu=ok imu_ms=5774 gaze=0.0,0.0 touch=ok audio=ok rx=325 wifi=off mic_tx=0 config=0 pca=missing servo=locked busy=0 mode=idle voice=idle
+R01 selftest motion=pass voice=pass
+R01: credentials missing
+R01: configuration loaded in RAM
+R01 status boot=0f911893 uptime=5936 fps=50 display=ok imu=ok imu_ms=5886 gaze=0.0,0.0 touch=ok audio=ok rx=334 wifi=off mic_tx=0 config=1 pca=missing servo=locked busy=0 mode=idle voice=idle
+R01: configuration cleared
+voice: Wi-Fi unavailable
+voice: error
+voice: idle
+R01 simulated link-loss recovery=pass
+servo: stopped; locked; no active output
+R01 status boot=0f911893 uptime=6019 fps=50 display=ok imu=ok imu_ms=5999 gaze=0.0,0.0 touch=ok audio=ok rx=339 wifi=off mic_tx=0 config=0 pca=missing servo=locked busy=0 mode=idle voice=idle
+R01: touch feedback
+mic: rms=261.9 peak=261.9 rx=343
+mic: rms=282.4 peak=282.4 rx=373
+R01 status boot=0f911893 uptime=6781 fps=48 display=ok imu=ok imu_ms=6750 gaze=0.0,0.0 touch=ok audio=ok rx=387 wifi=off mic_tx=0 config=0 pca=missing servo=locked busy=0 mode=mic voice=idle
+mic: rms=62.6 peak=282.4 rx=406
+mic: rms=70.3 peak=282.4 rx=438
+mic: rms=90.4 peak=282.4 rx=471
+mic: rms=101.6 peak=308.6 rx=503
+mic: rms=75.4 peak=308.6 rx=535
+mic: rms=63.7 peak=308.6 rx=567
+R01 status boot=0f911893 uptime=9811 fps=29 display=ok imu=ok imu_ms=9775 gaze=0.0,0.0 touch=ok audio=ok rx=576 wifi=off mic_tx=0 config=0 pca=missing servo=locked busy=0 mode=mic voice=idle
+mic: rms=83.1 peak=457.6 rx=600
+mic: rms=125.7 peak=457.6 rx=632
+mic: complete peak=457.6
+tone: complete tx_blocks=19
+R01: Speaker Tone complete
+R01: range rejected
+servo: preview CH0 action=0 offset=0; PCA9685 missing
+R01: PCA9685 missing (preview)
+demo: listening
+demo: thinking
+R01 status boot=0f911893 uptime=12786 fps=32 display=ok imu=ok imu_ms=12775 gaze=0.0,0.0 touch=ok audio=ok rx=762 wifi=off mic_tx=0 config=0 pca=missing servo=locked busy=0 mode=demo voice=idle
+demo: talking CH0
+servo: preview CH0 action=0 offset=0; PCA9685 missing
+R01: PCA9685 missing (preview)
+demo: action CH1
+servo: preview CH1 action=0 offset=0; PCA9685 missing
+R01: PCA9685 missing (preview)
+demo: done
+R01 status boot=0f911893 uptime=15789 fps=38 display=ok imu=ok imu_ms=15775 gaze=0.0,0.0 touch=ok audio=ok rx=950 wifi=off mic_tx=0 config=0 pca=missing servo=locked busy=0 mode=demo voice=idle
+demo: idle
+demo: listening
+servo: stopped; locked; no active output
+R01: Stopped
+R01 status boot=0f911893 uptime=16397 fps=38 display=ok imu=ok imu_ms=16343 gaze=0.0,0.0 touch=ok audio=ok rx=988 wifi=off mic_tx=0 config=0 pca=missing servo=locked busy=0 mode=idle voice=idle
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x2b (SPI_FAST_FLASH_BOOT)
+Saved PC:0x4037af9a
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x10cc
+load:0x403c8700,len:0xc2c
+load:0x403cb700,len:0x30c0
+entry 0x403c88b8
+R01 boot=cd78ceab, offline, servos locked
+servo: Wire1 SDA=18 SCL=16 PCA9685 0x40 missing; locked
+audio: ES8311 init ok (attempt 1/5)
+audio: ES8311+ES7210 ok, 16 kHz, TDM 4 slots, echo=AEC+gate chunk=256
+R01 ready; type help
+R01 status boot=cd78ceab uptime=3743 fps=50 display=ok imu=ok imu_ms=3730 gaze=0.0,0.0 touch=ok audio=ok rx=197 wifi=off mic_tx=0 config=0 pca=missing servo=locked busy=0 mode=idle voice=idle
+R01 status boot=cd78ceab uptime=3762 fps=50 display=ok imu=ok imu_ms=3746 gaze=0.0,0.0 touch=ok audio=ok rx=198 wifi=off mic_tx=0 config=0 pca=missing servo=locked busy=0 mode=idle voice=idle
+R01 smoke: PASS (USB, offline software, initialized peripherals and I2S counters)

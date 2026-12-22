@@ -1,0 +1,8 @@
+Target: COM3 (USB Serial/JTAG VID 303A PID 1001)
+Chip: ESP32-S3 rev v0.2 with 8 MiB PSRAM
+Flash: 16,777,216 bytes
+Reads compared: factory.bin and factory-repeat.bin, 16,777,216 bytes each
+SHA-256 (both): ed11e9e668ca0ab92c7aa6e1dab5dd913bae3387ee8f1aa0712c9a74ca2ec90f
+Manifest: %LOCALAPPDATA%\DeskBot-R01\factory\20261222-115918-190\manifest.json
+Restore gate: refused without -ConfirmRestore; factory restore was not executed.
+Flash gate: refused without -Manifest; both on-disk copies and device identity checked before upload.

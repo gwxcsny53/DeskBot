@@ -88,3 +88,7 @@ Some Fritzing parts come from the community: PCA9685 (adafruit), LiPo (John De C
 [Apache 2.0](LICENSE) for the code, Fritzing files and CAD. You can use, modify and share it; please keep the [NOTICE](NOTICE) credit. Third-party Fritzing parts keep their own licenses.
 
 Making a video using or about this project? A credit to [@summerr.exe](https://www.instagram.com/summerr.exe/) / [@summer_exe](https://www.tiktok.com/@summer_exe) would be really appreciated 💜
+
+## DeskBot R01
+
+See the [Windows build, wiring and acceptance guide](docs/r01/acceptance.md) for the integrated R01 firmware.
